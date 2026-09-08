@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>تشخیص انسان با MediaPipe</title>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
+  <style>
+    body { font-family: 'Vazirmatn', sans-serif; text-align: center; background-color: #1a1a1a; color: #e0e0e0; margin: 0; padding: 0; }
+    #output { position: relative; width: 640px; height: 480px; margin: 20px auto; border: 2px solid #4CAF50; border-radius: 10px; }
+    video { width: 100%; height: 100%; border-radius: 8px; }
+    canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+    #controls { margin-top: 20px; }
+    button { padding: 10px 20px; margin: 5px; background-color: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    button:hover { background-color: #45a049; }
+    #humanCount { font-size: 1.5em; margin-top: 10px; color: #FFEB3B; }
+    @import url('https://cdn.jsdelivr.net/font-family/vazirmatn/font-face.css');
+  </style>
+</head>
+<body>
+  <h1>تشخیص و شمارش انسان در تصویر زنده 🟩</h1>
+  <p>دوربین شما به صورت خودکار فعال خواهد شد. لطفاً اجازه دسترسی بدهید.</p>
+
+  <div id="output">
+    <video id="videoElement" autoplay playsinline></video>
+    <canvas id="outputCanvas" width="640" height="480"></canvas>
+  </div>
+
+  <div id="humanCount">تعداد انسان‌ها: 0</div>
+
+  <div id="controls">
+    <button onclick="toggleControls()">تنظیمات</button>
+  </div>
+
+  <script type="module">
+    const videoElement = document.getElementById('videoElement');
+    const canvasElement = document.getElementById('outputCanvas');
+    const canvasCtx = canvasElement.getContext('2d');
+    const humanCountElement = document.getElementById('humanCount');
+    let controlsElement = document.createElement('div');
+    controlsElement.id = 'controlsDiv';
+    controlsElement.style.display = 'none'; // مخفی در ابتدا
+    document.body.insertBefore(controlsElement, document.getElementById('controls'));
+
+    let pose = null;
+    let runningMode = 'IMAGE'; // شروع با حالت تصویر برای بارگذاری مدل
+    let personCount = 0;
+
+    // اضافه کردن فونت وزیرمتن
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://cdn.jsdelivr.net/font-family/vazirmatn/font-face.css';
+    document.head.appendChild(link);
+
+    function toggleControls() {
+      const controlsDiv = document.getElementById('controlsDiv');
+      if (controlsDiv.style.display === 'none') {
+        controlsDiv.style.display = 'block';
+        // اینجا می‌توانید کنترل‌های اضافی مثل تنظیمات مدل را اضافه کنید
+        controlsDiv.innerHTML = `
+          <p>تنظیمات مدل:</p>
+          <button onclick="updateRunningMode('IMAGE')">حالت تصویر</button>
+          <button onclick="updateRunningMode('VIDEO')">حالت ویدیو</button>
+          <p><i>(برای بهترین عملکرد، حالت VIDEO را انتخاب کنید)</i></p>
+        `;
+      } else {
+        controlsDiv.style.display = 'none';
+      }
+    }
+
+    function updateRunningMode(mode) {
+        runningMode = mode;
+        console.log("Running mode updated to:", runningMode);
+        // اگر نیاز به ریست کردن مدل یا دوربین بود، اینجا انجام شود
+    }
+
+    // تنظیمات دوربین
+    const camera = new Camera(videoElement, {
+      onResults: onResults,
+      width: 640,
+      height: 480
+    });
+
+    function onResults(results) {
+      personCount = 0; // شمارش را ریست می‌کنیم
+
+      canvasCtx.save();
+      canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+
+      // کشیدن مستطیل دور هر انسان شناسایی شده
+      if (results.poseLandmarks) {
+        for (const landmarks of results.poseLandmarks) {
+          personCount++; // هر مجموعه landmarks یعنی یک نفر
+
+          // پیدا کردن مختصات کلی بدن برای کشیدن مربع
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          for (const point of landmarks) {
+            const x = point.x * canvasElement.width;
+            const y = point.y * canvasElement.height;
+            minX = Math.min(minX, x);
+            minY = Math.min(minY, y);
+            maxX = Math.max(maxX, x);
+            maxY = Math.max(maxY, y);
+          }
+
+          // اگر مختصات پیدا شد، مربع را بکش
+          if (minX !== Infinity) {
+            const width = maxX - minX;
+            const height = maxY - minY;
+            const padding = 20; // کمی فاصله اضافه برای مربع
+
+            // کشیدن مستطیل سبز
+            canvasCtx.fillStyle = 'rgba(76, 175, 80, 0.3)'; // سبز با کمی شفافیت
+            canvasCtx.fillRect(minX - padding / 2, minY - padding / 2, width + padding, height + padding);
+            canvasCtx.strokeStyle = '#4CAF50'; // رنگ دور مربع
+            canvasCtx.lineWidth = 4;
+            canvasCtx.strokeRect(minX - padding / 2, minY - padding / 2, width + padding, height + padding);
+          }
+        }
+      }
+
+      canvasCtx.restore();
+      humanCountElement.textContent = `تعداد انسان‌ها: ${personCount}`;
+
+      // اگر حالت 'VIDEO' بود، مدل به صورت مداوم اجرا می‌شود
+      if (runningMode === 'VIDEO') {
+        // اینجا نیازی به فراخوانی مجدد نیست، camera.onResults خودش تکرار می‌کند
+      }
+    }
+
+    // راه‌اندازی مدل Pose Detection
+    const pose_model = new Pose({
+      locate Landmarks: true,
+      enable_segmentation: false, // نیازی به سگمنت کردن نداریم
+      smoothLandmarks: true,
+      min_detection_confidence: 0.6, // حداقل اطمینان برای تشخیص
+      min_tracking_confidence: 0.5
+    });
+    pose_model.onResults(onResults);
+
+    // شروع پردازش دوربین
+    camera.start();
+
+    // تغییر حالت پردازش بر اساس دکمه
+    function startProcessing() {
+      if (runningMode === 'VIDEO') {
+        pose_model.send({ image: videoElement });
+      } else {
+        // در حالت IMAGE، فقط یک بار تشخیص می‌دهد. باید با دکمه صدا زده شود.
+        // اما برای سادگی، فعلا با VIDEO ادامه می‌دهیم.
+        pose_model.send({ image: videoElement });
+      }
+    }
+
+    // هر فریم ویدیو، تشخیص را اجرا کن
+    videoElement.addEventListener('play', () => {
+        const video_width = videoElement.videoWidth;
+        const video_height = videoElement.videoHeight;
+
+        // تنظیم اندازه canvas مطابق ویدیو
+        canvasElement.width = video_width;
+        canvasElement.height = video_height;
+
+        // شروع پردازش مداوم
+        setInterval(() => {
+          startProcessing();
+        }, 33); // حدود 30 فریم در ثانیه
+    });
+
+  </script>
+</body>
+</html>
