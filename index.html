@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07120e"><title>دیدبان هوشمند | تشخیص اشیا</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">◉</span><div><b>دیدبان هوشمند</b><small>تشخیص و رهگیری اشیای عمومی</small></div></div>
+  <div class="status"><i id="statusDot"></i><span id="statusText">آماده اجرا</span></div>
+</header>
+<main>
+<section class="toolbar panel">
+  <div class="toolbar-title"><div><h1>تحلیل زنده تصویر</h1><p>تشخیص محلی در مرورگر؛ تصویر شما به سرور ارسال نمی‌شود.</p></div><span class="pill">نسخه آزمایشی ۱.۰</span></div>
+  <div class="actions">
+    <button id="startBtn" class="primary">فعال‌سازی دوربین</button>
+    <button id="stopBtn" disabled>توقف</button>
+    <label class="fileBtn">انتخاب ویدئو / تصویر<input id="fileInput" type="file" accept="image/*,video/*"></label>
+  </div>
+</section>
+<section class="workspace">
+  <div class="viewer panel">
+    <div class="viewer-head"><b>نمای زنده</b><span id="modelStatus">مدل در انتظار بارگذاری</span></div>
+    <div class="stage" id="stage">
+      <video id="video" playsinline muted></video><img id="imageInput" alt="">
+      <canvas id="overlay"></canvas>
+      <div class="placeholder" id="placeholder"><div class="target">◎</div><b>منبع تصویر آماده نیست</b><span>دوربین را فعال کنید یا فایل انتخاب کنید</span></div>
+      <div class="scanline"></div>
+    </div>
+    <div class="metrics">
+      <div><small>اشیای حاضر</small><strong id="objectCount">۰</strong></div>
+      <div><small>سرعت پردازش</small><strong><span id="fps">۰</span> FPS</strong></div>
+      <div><small>آستانه اطمینان</small><strong id="thresholdValue">۵۰٪</strong></div>
+    </div>
+  </div>
+  <aside class="side">
+    <section class="panel settings">
+      <h2>تنظیمات تشخیص</h2>
+      <label class="setting"><span>حداقل اطمینان</span><b id="confLabel">۵۰٪</b></label>
+      <input id="confidence" type="range" min="20" max="90" value="50">
+      <div class="setting"><span>نمایش کادرها</span><input id="boxesToggle" type="checkbox" checked></div>
+      <div class="setting"><span>نمایش شناسه رهگیری</span><input id="idsToggle" type="checkbox" checked></div>
+      <div class="setting"><span>فقط موارد انتخاب‌شده</span><input id="filterToggle" type="checkbox"></div>
+      <h3>دسته‌های قابل نمایش</h3>
+      <div id="classFilters" class="filters"></div>
+    </section>
+    <section class="panel detected">
+      <div class="section-head"><h2>اشیای شناسایی‌شده</h2><button id="clearBtn" class="small">پاک‌سازی</button></div>
+      <div id="detections" class="empty">هنوز موردی شناسایی نشده است.</div>
+    </section>
+  </aside>
+</section>
+<section class="notice panel"><b>محدودیت مهم مدل:</b> این نسخه اشیای عمومی مانند هواپیما، پرنده، خودرو، اتوبوس و انسان را تشخیص می‌دهد. برچسب «هواپیما» به‌تنهایی مشخص نمی‌کند هواپیما جنگنده یا غیرنظامی است؛ مدل، نوع نظامی یا هویت پرنده را تعیین نمی‌کند.</section>
+<footer>پردازش روی دستگاه شما انجام می‌شود • برای دوربین، سایت باید روی HTTPS یا localhost اجرا شود.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script src="app.js"></script>
+</body></html>
